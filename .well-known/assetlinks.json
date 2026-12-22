@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ehtewa.ehtewa",
+      "sha256_cert_fingerprints": [
+        "7E:14:B8:1D:A2:3F:23:F9:AD:7F:4D:DC:F3:0F:D4:FF:4D:BC:28:8E:91:F9:31:F5:2B:82:83:E2:CE:99:BE:C4"
+      ]
+    }
+  }
+]

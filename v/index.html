@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فيديو من احتواء</title>
+<meta property="og:title" content="فيديو من احتواء">
+<meta property="og:description" content="شوف الفيديو على تطبيق احتواء — فيديوهات رقص وجيم">
+<meta property="og:type" content="video.other">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; background: #0A0A0C; color: #F7F7F8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+    padding: 16px;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  .player {
+    position: relative; width: 100%; border-radius: 16px; overflow: hidden;
+    background: #141418; aspect-ratio: 9 / 16; max-height: 62vh; margin: 0 auto;
+  }
+  .player video, .player img {
+    width: 100%; height: 100%; object-fit: contain; display: block; background: #000;
+  }
+  .blurred { filter: blur(18px); transform: scale(1.15); }
+  .lock {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; text-align: center;
+    background: rgba(10,10,12,0.55); padding: 20px;
+  }
+  .lock .icon { width: 54px; height: 54px; border-radius: 50%; background: #1C1C22;
+    display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .lock p { margin: 0; font-size: 14px; color: #F7F7F8; }
+  .lock small { color: #8B8B93; font-size: 12.5px; }
+  h1 { font-size: 18px; margin: 16px 0 6px; line-height: 1.5; }
+  .meta { color: #8B8B93; font-size: 12.5px; margin: 0 0 18px; }
+  .btn {
+    display: block; text-align: center; text-decoration: none; padding: 15px;
+    border-radius: 14px; font-size: 16px; font-weight: 700; margin-bottom: 10px;
+  }
+  .primary { background: #FF4B2B; color: #fff; }
+  .ghost { background: #141418; color: #F7F7F8; border: 1px solid #26262C; }
+  .muted { color: #8B8B93; font-size: 11.5px; text-align: center; margin-top: 14px; line-height: 1.7; }
+  .skel { background: linear-gradient(90deg,#141418,#1C1C22,#141418); background-size: 200% 100%;
+    animation: sh 1.2s infinite; }
+  @keyframes sh { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="player" id="player">
+    <div class="skel" style="width:100%;height:100%"></div>
+  </div>
+  <h1 id="title">جاري تحميل الفيديو...</h1>
+  <p class="meta" id="meta"></p>
+
+  <a class="btn primary" id="openApp" href="#">افتح في التطبيق</a>
+  <a class="btn ghost" href="https://github.com/solygalal30-pixel/ehtewa-app/releases/download/apk-latest/app-release.apk">نزّل التطبيق (APK)</a>
+
+  <p class="muted" id="note"></p>
+</div>
+
+<script>
+(function () {
+  var API = "https://cilnxrycztmjzqypynmu.supabase.co/functions/v1/share";
+  var APK = "https://github.com/solygalal30-pixel/ehtewa-app/releases/download/apk-latest/app-release.apk";
+  var id = new URLSearchParams(location.search).get("id") || "";
+  var player = document.getElementById("player");
+  var titleEl = document.getElementById("title");
+  var metaEl = document.getElementById("meta");
+  var openEl = document.getElementById("openApp");
+  var noteEl = document.getElementById("note");
+
+  function openAppLink() {
+    if (!id) { location.href = APK; return; }
+    var isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      location.href = "intent://video/" + encodeURIComponent(id) +
+        "#Intent;scheme=ehtewa;package=com.ehtewa.ehtewa;end";
+    } else {
+      location.href = "ehtewa://video/" + encodeURIComponent(id);
+    }
+  }
+  openEl.addEventListener("click", function (e) { e.preventDefault(); openAppLink(); });
+
+  if (!id) {
+    titleEl.textContent = "اللينك ناقص";
+    noteEl.textContent = "افتح اللينك من زرار المشاركة جوه التطبيق.";
+    player.innerHTML = "";
+    return;
+  }
+
+  fetch(API + "?id=" + encodeURIComponent(id))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.error) {
+        titleEl.textContent = "الفيديو مش موجود";
+        noteEl.textContent = "ممكن يكون اتحذف أو اللينك غلط.";
+        player.innerHTML = "";
+        return;
+      }
+      titleEl.textContent = d.title || "فيديو من احتواء";
+      metaEl.textContent = (d.views ? d.views + " مشاهدة" : "");
+
+      if (d.isFree && d.videoUrl) {
+        var v = document.createElement("video");
+        v.src = d.videoUrl;
+        v.controls = true;
+        v.playsInline = true;
+        v.preload = "metadata";
+        if (d.thumb) v.poster = d.thumb;
+        player.innerHTML = "";
+        player.appendChild(v);
+        noteEl.textContent = "الفيديو مجاني — شوفه هنا أو نزّل التطبيق لمشاهدة كل حاجة.";
+        openEl.textContent = "افتح التطبيق على نفس الفيديو";
+      } else {
+        var html = "";
+        if (d.thumb) {
+          html += '<img class="blurred" src="' + d.thumb + '" alt="">';
+        }
+        html += '<div class="lock"><div class="icon">🔒</div>' +
+                '<p>الفيديو ده للمشتركين</p>' +
+                '<small>اشترك في احتواء وشوف كل الفيديوهات</small></div>';
+        player.innerHTML = html;
+        noteEl.textContent = "نزّل التطبيق واشترك عشان تشوف الفيديو كامل.";
+        openEl.textContent = "افتح التطبيق واشترك";
+      }
+    })
+    .catch(function () {
+      titleEl.textContent = "مش قادرين نحمّل الفيديو";
+      noteEl.textContent = "اتأكد من النت وجرّب تاني.";
+    });
+})();
+</script>
+</body>
+</html>
