@@ -148,3 +148,111 @@ for name in list(existing):
         if not any(d['name'].endswith('/' + vid) for d in docs):
             os.remove(os.path.join('v', name))
 print('generated %d pages' % written)
+
+
+# ---------- صفحات الصور ----------
+def fetch_all(collection):
+    u = ('https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/%s?pageSize=300'
+         % (sa['project_id'], collection))
+    out = []
+    while u:
+        r = urllib.request.Request(u, headers={'Authorization': 'Bearer ' + token})
+        d = json.loads(urllib.request.urlopen(r, timeout=60).read())
+        out.extend(d.get('documents', []))
+        u = d.get('nextPageToken') and (
+            'https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/%s?pageSize=300&pageToken=%s'
+            % (sa['project_id'], collection, d['nextPageToken']))
+    return out
+
+
+photo_docs = fetch_all('photos')
+os.makedirs('p', exist_ok=True)
+photos_written = 0
+for doc in photo_docs:
+    pid = doc['name'].rsplit('/', 1)[-1]
+    f = doc.get('fields', {})
+    title = val(f, 'title') or 'صورة من احتواء'
+    desc = (val(f, 'description') or 'شوف الصورة على تطبيق احتواء')[:160]
+    thumb = val(f, 'thumb')
+    is_free = (f.get('isFree') or {}).get('booleanValue', False)
+    page_url = 'https://solygalal30-pixel.github.io/p/%s.html' % pid
+
+    body = f"""<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)} — احتواء</title>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="احتواء">
+<meta property="og:title" content="{esc(title)} — احتواء">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{esc(page_url)}">
+{('<meta property="og:image" content="%s">' % esc(thumb)) if thumb else ''}
+<meta name="twitter:card" content="{'summary_large_image' if thumb else 'summary'}">
+<meta name="twitter:title" content="{esc(title)} — احتواء">
+{('<meta name="twitter:image" content="%s">' % esc(thumb)) if thumb else ''}
+<style>
+  :root {{ color-scheme: dark; }}
+  * {{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }}
+  body {{ margin:0; min-height:100vh; background:#0A0A0C; color:#F7F7F8; padding:16px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; }}
+  .wrap {{ max-width:480px; margin:0 auto; }}
+  .shot {{ position:relative; width:100%; border-radius:16px; overflow:hidden; background:#141418;
+    max-height:64vh; display:flex; align-items:center; justify-content:center; }}
+  .shot img {{ width:100%; height:auto; max-height:64vh; object-fit:contain; display:block; }}
+  .shot.blurred img {{ filter:blur(18px); transform:scale(1.12); }}
+  .lockbox {{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:10px; text-align:center; background:rgba(10,10,12,.55); padding:20px; }}
+  .lockbox .icon {{ width:54px; height:54px; border-radius:50%; background:#1C1C22;
+    display:flex; align-items:center; justify-content:center; font-size:24px; }}
+  .lockbox p {{ margin:0; font-size:14px; }}
+  .lockbox small {{ color:#8B8B93; font-size:12.5px; }}
+  h1 {{ font-size:18px; margin:16px 0 6px; }}
+  .meta {{ color:#8B8B93; font-size:12.5px; margin:0 0 18px; }}
+  .btn {{ display:block; text-align:center; text-decoration:none; padding:15px; border-radius:14px;
+    font-size:16px; font-weight:700; margin-bottom:10px; }}
+  .primary {{ background:#FF4B2B; color:#fff; }}
+  .ghost {{ background:#141418; color:#F7F7F8; border:1px solid #26262C; }}
+  .muted {{ color:#8B8B93; font-size:11.5px; text-align:center; margin-top:14px; line-height:1.7; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shot{' blurred' if not is_free else ''}" id="shot">
+    {('<img src="%s" alt="">' % esc(thumb)) if thumb else ''}
+    {('<div class="lockbox"><div class="icon">🔒</div><p>الصورة دي للمشتركين</p><small>اشترك في احتواء وشوف كل الصور</small></div>') if not is_free else ''}
+  </div>
+  <h1>{esc(title)}</h1>
+  <p class="meta">{'مجانية' if is_free else 'للمشتركين'}</p>
+  <a class="btn primary" href="intent://photo/{pid}#Intent;scheme=ehtewa;package=com.ehtewa.ehtewa;end">افتح في التطبيق</a>
+  <a class="btn ghost" href="{APK}">نزّل التطبيق (APK)</a>
+  <p class="muted">{'الصورة مجانية — شوفها هنا أو نزّل التطبيق.' if is_free else 'نزّل التطبيق واشترك عشان تشوف الصورة كاملة.'}</p>
+</div>
+<script>
+if ({'true' if is_free else 'false'}) {{
+  fetch('{SUPABASE}/functions/v1/share?kind=photo&id={pid}')
+    .then(function(r){{ return r.json(); }})
+    .then(function(d){{
+      if (!d.videoUrl) return;
+      var box = document.getElementById('shot');
+      var im = document.createElement('img');
+      im.src = d.videoUrl;
+      box.innerHTML = ''; box.appendChild(im);
+    }}).catch(function(){{}});
+}}
+</script>
+</body>
+</html>
+"""
+    with open('p/%s.html' % pid, 'w', encoding='utf-8') as fh:
+        fh.write(body)
+    photos_written += 1
+
+existing_p = set(os.listdir('p')) if os.path.isdir('p') else set()
+for name in list(existing_p):
+    if name.endswith('.html') and name != 'index.html':
+        pid = name[:-5]
+        if not any(d['name'].endswith('/' + pid) for d in photo_docs):
+            os.remove(os.path.join('p', name))
+print('generated %d photo pages' % photos_written)
