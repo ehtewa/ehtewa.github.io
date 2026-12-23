@@ -143,7 +143,7 @@ if (IS_FREE) {{
 # صفحة رئيسية بسيطة + صفحات قديمة تتشال لو الفيديو اتحذف
 existing = set(os.listdir('v')) if os.path.isdir('v') else set()
 for name in list(existing):
-    if name.endswith('.html'):
+    if name.endswith('.html') and name != 'index.html':
         vid = name[:-5]
         if not any(d['name'].endswith('/' + vid) for d in docs):
             os.remove(os.path.join('v', name))
