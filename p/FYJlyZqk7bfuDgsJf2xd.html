@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loka — احتواء</title>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="احتواء">
+<meta property="og:title" content="loka — احتواء">
+<meta property="og:description" content="شوف الصورة على تطبيق احتواء">
+<meta property="og:url" content="https://ehtewa.github.io/p/FYJlyZqk7bfuDgsJf2xd.html">
+<meta property="og:image" content="https://cilnxrycztmjzqypynmu.supabase.co/storage/v1/object/public/thumbs/p_FYJlyZqk7bfuDgsJf2xd.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="loka — احتواء">
+<meta name="twitter:image" content="https://cilnxrycztmjzqypynmu.supabase.co/storage/v1/object/public/thumbs/p_FYJlyZqk7bfuDgsJf2xd.jpg">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; min-height:100vh; background:#0A0A0C; color:#F7F7F8; padding:16px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; }
+  .wrap { max-width:480px; margin:0 auto; }
+  .shot { position:relative; width:100%; border-radius:16px; overflow:hidden; background:#141418;
+    max-height:64vh; display:flex; align-items:center; justify-content:center; }
+  .shot img { width:100%; height:auto; max-height:64vh; object-fit:contain; display:block; }
+  .shot.blurred img { filter:blur(18px); transform:scale(1.12); }
+  .lockbox { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:10px; text-align:center; background:rgba(10,10,12,.55); padding:20px; }
+  .lockbox .icon { width:54px; height:54px; border-radius:50%; background:#1C1C22;
+    display:flex; align-items:center; justify-content:center; font-size:24px; }
+  .lockbox p { margin:0; font-size:14px; }
+  .lockbox small { color:#8B8B93; font-size:12.5px; }
+  h1 { font-size:18px; margin:16px 0 6px; }
+  .meta { color:#8B8B93; font-size:12.5px; margin:0 0 18px; }
+  .btn { display:block; text-align:center; text-decoration:none; padding:15px; border-radius:14px;
+    font-size:16px; font-weight:700; margin-bottom:10px; }
+  .primary { background:#FF4B2B; color:#fff; }
+  .ghost { background:#141418; color:#F7F7F8; border:1px solid #26262C; }
+  .muted { color:#8B8B93; font-size:11.5px; text-align:center; margin-top:14px; line-height:1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shot" id="shot">
+    <img src="https://cilnxrycztmjzqypynmu.supabase.co/storage/v1/object/public/thumbs/p_FYJlyZqk7bfuDgsJf2xd.jpg" alt="">
+    
+  </div>
+  <h1>loka</h1>
+  <p class="meta">مجانية</p>
+  <a class="btn primary" href="intent://photo/FYJlyZqk7bfuDgsJf2xd#Intent;scheme=ehtewa;package=com.ehtewa.ehtewa;end">افتح في التطبيق</a>
+  <a class="btn ghost" href="https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk">نزّل التطبيق (APK)</a>
+  <p class="muted">الصورة مجانية — شوفها هنا أو نزّل التطبيق.</p>
+</div>
+<script>
+if (true) {
+  fetch('https://cilnxrycztmjzqypynmu.supabase.co/functions/v1/share?kind=photo&id=FYJlyZqk7bfuDgsJf2xd')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (!d.videoUrl) return;
+      var box = document.getElementById('shot');
+      var im = document.createElement('img');
+      im.src = d.videoUrl;
+      box.innerHTML = ''; box.appendChild(im);
+    }).catch(function(){});
+}
+</script>
+</body>
+</html>
