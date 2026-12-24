@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>احتواء</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; min-height:100vh; background:#0A0A0C; color:#F7F7F8; padding:16px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; }
+  .wrap { max-width:480px; margin:0 auto; }
+  .shot, .player { position:relative; width:100%; border-radius:16px; overflow:hidden; background:#141418;
+    display:flex; align-items:center; justify-content:center; }
+  .shot { max-height:64vh; }
+  .player { aspect-ratio:9/16; max-height:62vh; }
+  .shot img { width:100%; height:auto; max-height:64vh; object-fit:contain; display:block; }
+  .player video, .player img { width:100%; height:100%; object-fit:contain; display:block; background:#000; }
+  .shot.blurred img, .locked img { filter:blur(18px); transform:scale(1.15); }
+  .lockbox { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:10px; text-align:center; background:rgba(10,10,12,.55); padding:20px; }
+  .lockbox .icon { width:54px; height:54px; border-radius:50%; background:#1C1C22;
+    display:flex; align-items:center; justify-content:center; font-size:24px; }
+  .lockbox p { margin:0; font-size:14px; }
+  .lockbox small { color:#8B8B93; font-size:12.5px; }
+  h1 { font-size:18px; margin:16px 0 6px; line-height:1.5; }
+  .meta { color:#8B8B93; font-size:12.5px; margin:0 0 18px; }
+  .btn { display:block; text-align:center; text-decoration:none; padding:15px; border-radius:14px;
+    font-size:16px; font-weight:700; margin-bottom:10px; }
+  .primary { background:#FF4B2B; color:#fff; }
+  .ghost { background:#141418; color:#F7F7F8; border:1px solid #26262C; }
+  .muted { color:#8B8B93; font-size:11.5px; text-align:center; margin-top:14px; line-height:1.7; }
+  .center { text-align:center; padding-top:18vh; }
+  .center .big { font-size:52px; margin:0 0 8px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script>
+(function () {
+  var SUPABASE = 'https://cilnxrycztmjzqypynmu.supabase.co';
+  var APK = 'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk';
+  var wrap = document.getElementById('wrap');
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function notFound() {
+    wrap.textContent = '';
+    var box = el('div', 'center');
+    box.appendChild(el('div', 'big', '🔍'));
+    box.appendChild(el('h1', null, 'الصفحة غير موجودة'));
+    box.appendChild(el('p', 'meta', 'اللينك ده مش شغال أو المحتوى اتشال.'));
+    var a = el('a', 'btn primary', 'افتح احتواء');
+    a.href = 'https://ehtewa.github.io/';
+    box.appendChild(a);
+    var b = el('a', 'btn ghost', 'نزّل التطبيق (APK)');
+    b.href = APK;
+    box.appendChild(b);
+    wrap.appendChild(box);
+  }
+
+  function buttons(id, kind) {
+    var open = el('a', 'btn primary', 'افتح في التطبيق');
+    open.href = 'intent://' + kind + '/' + id + '#Intent;scheme=ehtewa;package=com.ehtewa.ehtewa;end';
+    wrap.appendChild(open);
+    var apk = el('a', 'btn ghost', 'نزّل التطبيق (APK)');
+    apk.href = APK;
+    wrap.appendChild(apk);
+  }
+
+  function renderPhoto(id, d) {
+    var title = d.title || 'صورة من احتواء';
+    var free = d.isFree === true;
+    document.title = title + ' — احتواء';
+
+    var shot = el('div', 'shot' + (free ? '' : ' blurred'));
+    shot.id = 'shot';
+    if (d.thumb) {
+      var img = el('img');
+      img.src = d.thumb;
+      img.alt = '';
+      shot.appendChild(img);
+    }
+    if (!free) {
+      var lb = el('div', 'lockbox');
+      lb.appendChild(el('div', 'icon', '🔒'));
+      lb.appendChild(el('p', null, 'الصورة دي للمشتركين'));
+      lb.appendChild(el('small', null, 'اشترك في احتواء وشوف كل الصور'));
+      shot.appendChild(lb);
+    }
+    wrap.appendChild(shot);
+    wrap.appendChild(el('h1', null, title));
+    wrap.appendChild(el('p', 'meta', free ? 'مجانية' : 'للمشتركين'));
+    buttons(id, 'photo');
+    wrap.appendChild(el('p', 'muted', free
+      ? 'الصورة مجانية — شوفها هنا أو نزّل التطبيق.'
+      : 'نزّل التطبيق واشترك عشان تشوف الصورة كاملة.'));
+
+    if (free && d.videoUrl) {
+      var full = el('img');
+      full.src = d.videoUrl;
+      shot.textContent = '';
+      shot.appendChild(full);
+    }
+  }
+
+  function renderVideo(id, d) {
+    var title = d.title || 'فيديو من احتواء';
+    var free = d.isFree === true;
+    var views = d.views || 0;
+    document.title = title + ' — احتواء';
+
+    var player = el('div', 'player');
+    player.id = 'player';
+    if (free) {
+      if (d.videoUrl) {
+        var v = el('video');
+        v.src = d.videoUrl;
+        v.controls = true;
+        v.playsInline = true;
+        v.preload = 'metadata';
+        if (d.thumb) v.poster = d.thumb;
+        player.appendChild(v);
+      } else if (d.thumb) {
+        var img = el('img');
+        img.src = d.thumb;
+        img.alt = '';
+        player.appendChild(img);
+      }
+    } else {
+      var locked = el('div', 'locked');
+      if (d.thumb) {
+        var bimg = el('img');
+        bimg.src = d.thumb;
+        bimg.alt = '';
+        locked.appendChild(bimg);
+      }
+      var lb = el('div', 'lockbox');
+      lb.appendChild(el('div', 'icon', '🔒'));
+      lb.appendChild(el('p', null, 'الفيديو ده للمشتركين'));
+      lb.appendChild(el('small', null, 'اشترك في احتواء وشوف كل الفيديوهات'));
+      locked.appendChild(lb);
+      player.appendChild(locked);
+    }
+    wrap.appendChild(player);
+    wrap.appendChild(el('h1', null, title));
+    wrap.appendChild(el('p', 'meta', views + ' مشاهدة · ' + (free ? 'مجاني' : 'للمشتركين')));
+    buttons(id, 'video');
+    wrap.appendChild(el('p', 'muted', free
+      ? 'الفيديو مجاني — شوفه هنا أو نزّل التطبيق.'
+      : 'نزّل التطبيق واشترك عشان تشوف الفيديو كامل.'));
+  }
+
+  var m = location.pathname.match(/^\/(p|v)\/([A-Za-z0-9_-]+)\.html?$/);
+  if (!m) { notFound(); return; }
+
+  var kind = m[1] === 'p' ? 'photo' : 'video';
+  var id = m[2];
+
+  fetch(SUPABASE + '/functions/v1/share?kind=' + kind + '&id=' + encodeURIComponent(id))
+    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function (d) {
+      if (!d || d.error) { notFound(); return; }
+      if (kind === 'photo') renderPhoto(id, d); else renderVideo(id, d);
+    })
+    .catch(function () { notFound(); });
+})();
+</script>
+</body>
+</html>
