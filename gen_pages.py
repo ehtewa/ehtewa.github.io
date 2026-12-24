@@ -9,7 +9,7 @@ import urllib.request
 import jwt
 
 SUPABASE = 'https://cilnxrycztmjzqypynmu.supabase.co'
-APK = 'https://github.com/solygalal30-pixel/ehtewa-app/releases/download/apk-latest/app-release.apk'
+APK = 'https://github.com/ehtewa/ehtewa-app/releases/download/apk-latest/app-release.apk'
 sa = json.loads(os.environ['FIREBASE_SA'])
 
 now = int(time.time())
@@ -62,7 +62,7 @@ for doc in docs:
     thumb = val(f, 'thumb')
     is_free = (f.get('isFree') or {}).get('booleanValue', False)
     views = (f.get('views') or {}).get('integerValue', '0')
-    page_url = 'https://solygalal30-pixel.github.io/v/%s.html' % vid
+    page_url = 'https://ehtewa.github.io/v/%s.html' % vid
 
     html = f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -175,7 +175,7 @@ for doc in photo_docs:
     desc = (val(f, 'description') or 'شوف الصورة على تطبيق احتواء')[:160]
     thumb = val(f, 'thumb')
     is_free = (f.get('isFree') or {}).get('booleanValue', False)
-    page_url = 'https://solygalal30-pixel.github.io/p/%s.html' % pid
+    page_url = 'https://ehtewa.github.io/p/%s.html' % pid
 
     body = f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
